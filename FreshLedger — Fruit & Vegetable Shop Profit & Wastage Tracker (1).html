@@ -1,0 +1,2052 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FreshLedger — Fruit & Vegetable Shop Profit & Wastage Tracker</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+    }
+    .tab-active {
+      background-color: #059669;
+      color: #ffffff;
+      box-shadow: 0 1px 3px rgba(5, 150, 105, 0.3);
+    }
+    .tab-inactive {
+      color: #475569;
+      background-color: transparent;
+    }
+    .tab-inactive:hover {
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      height: 6px;
+      width: 6px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 999px;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .animate-fade {
+      animation: fadeIn 0.2s ease-out;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation Bar -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16 gap-3">
+        <!-- Brand -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+            <i data-lucide="sprout" class="w-5 h-5"></i>
+          </div>
+          <div class="truncate">
+            <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 leading-tight truncate">FreshLedger</h1>
+            <p class="text-xs text-slate-500 hidden sm:block">Fruit & Veg Shop Profit & Wastage System</p>
+          </div>
+        </div>
+
+        <!-- Primary Navigation Tabs (Desktop) -->
+        <nav class="hidden md:flex items-center gap-1 bg-slate-100 p-1 rounded-xl" aria-label="Main Navigation">
+          <button type="button" data-tab="dashboard" class="nav-tab tab-active px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
+            <i data-lucide="layout-dashboard" class="w-4 h-4"></i> Dashboard
+          </button>
+          <button type="button" data-tab="entry" class="nav-tab tab-inactive px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
+            <i data-lucide="plus-circle" class="w-4 h-4"></i> Quick Entry
+          </button>
+          <button type="button" data-tab="inventory" class="nav-tab tab-inactive px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
+            <i data-lucide="package" class="w-4 h-4"></i> Items & Stock
+          </button>
+          <button type="button" data-tab="ledger" class="nav-tab tab-inactive px-3.5 py-1.5 rounded-lg text-sm font-medium transition flex items-center gap-1.5">
+            <i data-lucide="receipt" class="w-4 h-4"></i> Ledger
+          </button>
+        </nav>
+
+        <!-- Actions -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button type="button" id="btnExportCsv" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition" title="Export full report to CSV">
+            <i data-lucide="download" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">CSV</span>
+          </button>
+          <button type="button" id="btnDataModal" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs sm:text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 transition" title="Backup, Restore, or Reset">
+            <i data-lucide="database" class="w-4 h-4"></i>
+            <span class="hidden sm:inline">Data</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Mobile Tab Bar -->
+      <div class="flex md:hidden items-center gap-1 pb-2.5 overflow-x-auto custom-scrollbar">
+        <button type="button" data-tab="dashboard" class="nav-tab tab-active px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap flex items-center gap-1">
+          <i data-lucide="layout-dashboard" class="w-3.5 h-3.5"></i> Dashboard
+        </button>
+        <button type="button" data-tab="entry" class="nav-tab tab-inactive px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap flex items-center gap-1">
+          <i data-lucide="plus-circle" class="w-3.5 h-3.5"></i> Quick Entry
+        </button>
+        <button type="button" data-tab="inventory" class="nav-tab tab-inactive px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap flex items-center gap-1">
+          <i data-lucide="package" class="w-3.5 h-3.5"></i> Items & Stock
+        </button>
+        <button type="button" data-tab="ledger" class="nav-tab tab-inactive px-3 py-1.5 rounded-lg text-xs font-medium whitespace-nowrap flex items-center gap-1">
+          <i data-lucide="receipt" class="w-3.5 h-3.5"></i> Ledger
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Sample Data Notice Banner -->
+  <div id="sampleBanner" class="bg-amber-50 border-b border-amber-200 hidden">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2 text-xs sm:text-sm text-amber-900">
+      <div class="flex items-center gap-2">
+        <i data-lucide="sparkles" class="w-4 h-4 text-amber-600 shrink-0"></i>
+        <span>Loaded with <strong>sample shop data</strong> so you can see how profit & wastage tracking works.</span>
+      </div>
+      <div class="flex items-center gap-2">
+        <button type="button" id="btnStartFresh" class="px-2.5 py-1 rounded-md bg-amber-600 text-white font-medium hover:bg-amber-700 transition text-xs">
+          Start Fresh (Empty)
+        </button>
+        <button type="button" id="btnDismissSample" class="px-2 py-1 rounded-md text-amber-800 hover:bg-amber-100 transition text-xs">
+          Keep Exploring
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-5 space-y-5">
+
+    <!-- Date Range Filter Bar -->
+    <section class="flex flex-wrap items-center justify-between gap-3 bg-white p-3 rounded-2xl border border-slate-200 shadow-sm">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400 mr-1">Period:</span>
+        <button type="button" data-range="today" class="range-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-100 text-slate-700 hover:bg-slate-200">Today</button>
+        <button type="button" data-range="7d" class="range-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-emerald-600 text-white">Last 7 Days</button>
+        <button type="button" data-range="30d" class="range-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-100 text-slate-700 hover:bg-slate-200">Last 30 Days</button>
+        <button type="button" data-range="all" class="range-btn px-3 py-1.5 rounded-lg text-xs font-semibold transition bg-slate-100 text-slate-700 hover:bg-slate-200">All Time</button>
+      </div>
+      <div class="flex items-center gap-2">
+        <label for="customDateFilter" class="text-xs font-medium text-slate-500">Pick Date:</label>
+        <input type="date" id="customDateFilter" class="text-xs sm:text-sm border border-slate-200 rounded-lg px-2.5 py-1.5 text-slate-700 focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+      </div>
+    </section>
+
+    <!-- ===================== VIEW: DASHBOARD ===================== -->
+    <div id="view-dashboard" class="space-y-5 animate-fade">
+
+      <!-- Profitability Verdict Banner -->
+      <section id="verdictCard" class="rounded-2xl p-5 border shadow-sm transition-colors bg-emerald-50 border-emerald-200">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="space-y-1.5">
+            <div class="flex items-center gap-2.5 flex-wrap">
+              <span id="verdictBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-600 text-white">
+                <i data-lucide="trending-up" class="w-3.5 h-3.5"></i> PROFITABLE
+              </span>
+              <span id="verdictPeriodLabel" class="text-xs font-medium text-slate-600">Showing Last 7 Days</span>
+            </div>
+            <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight text-slate-900">
+              Net Profit: <span id="verdictNetProfit">₹0</span>
+            </h2>
+            <p id="verdictInsight" class="text-sm text-slate-700 max-w-2xl">
+              Add your daily purchases, sales, and wastage to track real profitability.
+            </p>
+          </div>
+          <div class="flex flex-wrap sm:flex-nowrap items-center gap-3 shrink-0">
+            <div class="bg-white/80 backdrop-blur rounded-xl px-4 py-2.5 border border-slate-200/80 min-w-[120px]">
+              <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Net Margin</div>
+              <div id="verdictMargin" class="text-lg font-bold text-slate-900">0.0%</div>
+            </div>
+            <div class="bg-white/80 backdrop-blur rounded-xl px-4 py-2.5 border border-slate-200/80 min-w-[120px]">
+              <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Wastage Rate</div>
+              <div id="verdictWastagePct" class="text-lg font-bold text-rose-600">0.0%</div>
+            </div>
+            <button type="button" id="btnQuickJumpEntry" class="inline-flex items-center gap-1.5 px-4 py-3 rounded-xl bg-slate-900 text-white text-sm font-semibold hover:bg-slate-800 transition shadow-sm">
+              <i data-lucide="plus" class="w-4 h-4"></i> Log Entry
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- KPI Cards Grid -->
+      <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3.5">
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between text-slate-500 mb-1.5">
+            <span class="text-xs font-semibold uppercase tracking-wide">Total Sales</span>
+            <i data-lucide="indian-rupee" class="w-4 h-4 text-emerald-600"></i>
+          </div>
+          <div id="kpiSales" class="text-xl font-bold text-slate-900">₹0</div>
+          <div id="kpiSalesSub" class="text-xs text-slate-500 mt-1">0 sales logged</div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between text-slate-500 mb-1.5">
+            <span class="text-xs font-semibold uppercase tracking-wide">Stock Bought</span>
+            <i data-lucide="shopping-basket" class="w-4 h-4 text-blue-600"></i>
+          </div>
+          <div id="kpiBought" class="text-xl font-bold text-slate-900">₹0</div>
+          <div id="kpiBoughtSub" class="text-xs text-slate-500 mt-1">0 mandi purchases</div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between text-slate-500 mb-1.5">
+            <span class="text-xs font-semibold uppercase tracking-wide">Gross Profit</span>
+            <i data-lucide="bar-chart-3" class="w-4 h-4 text-teal-600"></i>
+          </div>
+          <div id="kpiGross" class="text-xl font-bold text-teal-700">₹0</div>
+          <div id="kpiGrossSub" class="text-xs text-slate-500 mt-1">Sales minus cost of sold</div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between text-slate-500 mb-1.5">
+            <span class="text-xs font-semibold uppercase tracking-wide">Wastage Loss</span>
+            <i data-lucide="trash-2" class="w-4 h-4 text-rose-600"></i>
+          </div>
+          <div id="kpiWastage" class="text-xl font-bold text-rose-600">₹0</div>
+          <div id="kpiWastageSub" class="text-xs text-slate-500 mt-1">Spoiled / damaged cost</div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between text-slate-500 mb-1.5">
+            <span class="text-xs font-semibold uppercase tracking-wide">Shop Expenses</span>
+            <i data-lucide="wallet" class="w-4 h-4 text-amber-600"></i>
+          </div>
+          <div id="kpiExpenses" class="text-xl font-bold text-amber-700">₹0</div>
+          <div id="kpiExpensesSub" class="text-xs text-slate-500 mt-1">Transport, bags, rent</div>
+        </div>
+      </section>
+
+      <!-- Profit Formula Breakdown & Cash Flow Strip -->
+      <section class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4 text-xs sm:text-sm">
+        <div class="flex flex-wrap items-center gap-2 text-slate-700">
+          <span class="font-semibold text-slate-900">Profit Formula:</span>
+          <span class="px-2 py-0.5 rounded bg-teal-50 text-teal-800 font-medium">Gross <span id="eqGross">₹0</span></span>
+          <span>−</span>
+          <span class="px-2 py-0.5 rounded bg-rose-50 text-rose-800 font-medium">Wastage <span id="eqWastage">₹0</span></span>
+          <span>−</span>
+          <span class="px-2 py-0.5 rounded bg-amber-50 text-amber-800 font-medium">Expenses <span id="eqExpenses">₹0</span></span>
+          <span>=</span>
+          <span id="eqNet" class="px-2.5 py-0.5 rounded bg-slate-900 text-white font-bold">₹0</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-4 text-xs text-slate-600 border-t md:border-t-0 pt-2.5 md:pt-0 border-slate-100">
+          <div>Unsold Stock Value: <strong id="eqStockVal" class="text-slate-900">₹0</strong></div>
+          <div>Net Cash Flow: <strong id="eqCashFlow" class="text-slate-900">₹0</strong></div>
+        </div>
+      </section>
+
+      <!-- Charts Grid -->
+      <section class="grid grid-cols-1 lg:grid-cols-2 gap-5">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Daily Revenue vs. Net Profit</h3>
+              <p class="text-xs text-slate-500">Track daily sales momentum against real take-home profit</p>
+            </div>
+          </div>
+          <div class="relative h-72">
+            <canvas id="dailyChart"></canvas>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h3 class="text-sm font-bold text-slate-900">Top Items: Profit vs. Wastage Loss</h3>
+              <p class="text-xs text-slate-500">Spot which produce earns money and which spoils most</p>
+            </div>
+          </div>
+          <div class="relative h-72">
+            <canvas id="itemChart"></canvas>
+          </div>
+        </div>
+      </section>
+
+      <!-- Top Winners & Wastage Alerts -->
+      <section class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <div class="flex items-center gap-2 mb-3">
+            <div class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center">
+              <i data-lucide="award" class="w-4 h-4"></i>
+            </div>
+            <h3 class="text-sm font-bold text-slate-900">Most Profitable Items</h3>
+          </div>
+          <div id="topWinnersList" class="space-y-2.5 text-sm"></div>
+        </div>
+
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm">
+          <div class="flex items-center gap-2 mb-3">
+            <div class="w-7 h-7 rounded-lg bg-rose-100 text-rose-700 flex items-center justify-center">
+              <i data-lucide="alert-triangle" class="w-4 h-4"></i>
+            </div>
+            <h3 class="text-sm font-bold text-slate-900">Highest Wastage Losses</h3>
+          </div>
+          <div id="topWastageList" class="space-y-2.5 text-sm"></div>
+        </div>
+      </section>
+    </div>
+
+    <!-- ===================== VIEW: QUICK ENTRY ===================== -->
+    <div id="view-entry" class="hidden space-y-5 animate-fade">
+      <!-- Entry Mode Selector -->
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        <button type="button" data-entry-mode="purchase" class="entry-mode-btn p-3.5 rounded-2xl border-2 border-blue-600 bg-blue-50 text-left transition">
+          <div class="flex items-center gap-2 text-blue-700 font-bold text-sm">
+            <i data-lucide="shopping-basket" class="w-4 h-4"></i> Stock Bought
+          </div>
+          <p class="text-xs text-slate-600 mt-0.5">Mandi / supplier purchase</p>
+        </button>
+
+        <button type="button" data-entry-mode="sale" class="entry-mode-btn p-3.5 rounded-2xl border-2 border-slate-200 bg-white hover:border-emerald-300 text-left transition">
+          <div class="flex items-center gap-2 text-emerald-700 font-bold text-sm">
+            <i data-lucide="indian-rupee" class="w-4 h-4"></i> Record Sale
+          </div>
+          <p class="text-xs text-slate-600 mt-0.5">Sold to customers</p>
+        </button>
+
+        <button type="button" data-entry-mode="wastage" class="entry-mode-btn p-3.5 rounded-2xl border-2 border-slate-200 bg-white hover:border-rose-300 text-left transition">
+          <div class="flex items-center gap-2 text-rose-700 font-bold text-sm">
+            <i data-lucide="trash-2" class="w-4 h-4"></i> Log Wastage
+          </div>
+          <p class="text-xs text-slate-600 mt-0.5">Spoiled / unsold loss</p>
+        </button>
+
+        <button type="button" data-entry-mode="expense" class="entry-mode-btn p-3.5 rounded-2xl border-2 border-slate-200 bg-white hover:border-amber-300 text-left transition">
+          <div class="flex items-center gap-2 text-amber-700 font-bold text-sm">
+            <i data-lucide="wallet" class="w-4 h-4"></i> Shop Expense
+          </div>
+          <p class="text-xs text-slate-600 mt-0.5">Transport, bags, rent</p>
+        </button>
+      </div>
+
+      <!-- Entry Forms Container -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="lg:col-span-2 bg-white rounded-2xl p-5 sm:p-6 border border-slate-200 shadow-sm">
+
+          <!-- FORM 1: PURCHASE -->
+          <form id="form-purchase" class="space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Add Stock Bought (Mandi / Wholesale)</h3>
+                <p class="text-xs text-slate-500">Enter what you brought in and at what purchase price</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-blue-100 text-blue-700">Stock In</span>
+            </div>
+
+            <!-- Quick Produce Chips -->
+            <div>
+              <label class="block text-xs font-semibold text-slate-500 mb-1.5">Quick Pick Item:</label>
+              <div id="quickChipsPurchase" class="flex flex-wrap gap-1.5"></div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="pDate" class="block text-xs font-semibold text-slate-700 mb-1">Date</label>
+                <input type="date" id="pDate" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+              <div>
+                <label for="pItem" class="block text-xs font-semibold text-slate-700 mb-1">Item Name</label>
+                <input type="text" id="pItem" required placeholder="e.g., Onion, Tomato, Banana" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+              <div>
+                <label for="pCategory" class="block text-xs font-semibold text-slate-700 mb-1">Category</label>
+                <select id="pCategory" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                  <option value="Vegetable">Vegetable</option>
+                  <option value="Fruit">Fruit</option>
+                  <option value="Leafy & Herbs">Leafy & Herbs</option>
+                </select>
+              </div>
+              <div>
+                <label for="pUnit" class="block text-xs font-semibold text-slate-700 mb-1">Unit</label>
+                <select id="pUnit" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-blue-500">
+                  <option value="kg">kg</option>
+                  <option value="dozen">dozen</option>
+                  <option value="bunch">bunch</option>
+                  <option value="piece">piece</option>
+                  <option value="crate">crate</option>
+                </select>
+              </div>
+              <div>
+                <label for="pQty" class="block text-xs font-semibold text-slate-700 mb-1">Quantity Bought</label>
+                <input type="number" id="pQty" step="0.1" min="0.1" required placeholder="e.g., 50" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+              <div>
+                <label for="pPrice" class="block text-xs font-semibold text-slate-700 mb-1">Buy Price per Unit (₹)</label>
+                <input type="number" id="pPrice" step="0.5" min="0.5" required placeholder="e.g., 28" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+              </div>
+            </div>
+
+            <div>
+              <label for="pNote" class="block text-xs font-semibold text-slate-700 mb-1">Supplier / Note (Optional)</label>
+              <input type="text" id="pNote" placeholder="e.g., Vashi APMC mandi, Grade A" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500" />
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+              <div class="text-sm text-slate-600">
+                Total Purchase Cost: <strong id="pPreviewTotal" class="text-lg text-blue-700">₹0</strong>
+              </div>
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 transition shadow-sm flex items-center gap-1.5">
+                <i data-lucide="check" class="w-4 h-4"></i> Save Purchase
+              </button>
+            </div>
+          </form>
+
+          <!-- FORM 2: SALE -->
+          <form id="form-sale" class="hidden space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Record Sale</h3>
+                <p class="text-xs text-slate-500">Log daily or per-batch sales and see instant margin</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-700">Revenue</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="sDate" class="block text-xs font-semibold text-slate-700 mb-1">Date</label>
+                <input type="date" id="sDate" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+              <div>
+                <label for="sItemSelect" class="block text-xs font-semibold text-slate-700 mb-1">Select Item (from Stock)</label>
+                <select id="sItemSelect" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+              </div>
+            </div>
+
+            <div id="sStockInfo" class="rounded-xl bg-slate-50 border border-slate-200 px-3.5 py-2.5 text-xs text-slate-600 flex flex-wrap gap-x-5 gap-y-1">
+              <span>Available Stock: <strong class="text-slate-900">—</strong></span>
+              <span>Avg Buy Cost: <strong class="text-slate-900">—</strong></span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="sQty" class="block text-xs font-semibold text-slate-700 mb-1">Quantity Sold</label>
+                <input type="number" id="sQty" step="0.1" min="0.1" required placeholder="e.g., 35" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+              <div>
+                <label for="sPrice" class="block text-xs font-semibold text-slate-700 mb-1">Selling Price per Unit (₹)</label>
+                <input type="number" id="sPrice" step="0.5" min="0.5" required placeholder="e.g., 42" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+              </div>
+            </div>
+
+            <div>
+              <label for="sNote" class="block text-xs font-semibold text-slate-700 mb-1">Note (Optional)</label>
+              <input type="text" id="sNote" placeholder="e.g., Morning retail batch / Evening clearance" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+              <div class="space-y-0.5 text-sm">
+                <div class="text-slate-600">Total Sale: <strong id="sPreviewTotal" class="text-lg text-emerald-700">₹0</strong></div>
+                <div id="sPreviewProfit" class="text-xs font-medium text-slate-500">Est. Gross Profit: ₹0</div>
+              </div>
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-emerald-600 text-white text-sm font-semibold hover:bg-emerald-700 transition shadow-sm flex items-center gap-1.5">
+                <i data-lucide="check" class="w-4 h-4"></i> Save Sale
+              </button>
+            </div>
+          </form>
+
+          <!-- FORM 3: WASTAGE -->
+          <form id="form-wastage" class="hidden space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Log Wastage / Spoilage</h3>
+                <p class="text-xs text-slate-500">Track spoiled, damaged, or unsold produce valued at your buy cost</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-700">Stock Loss</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="wDate" class="block text-xs font-semibold text-slate-700 mb-1">Date</label>
+                <input type="date" id="wDate" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500" />
+              </div>
+              <div>
+                <label for="wItemSelect" class="block text-xs font-semibold text-slate-700 mb-1">Select Item</label>
+                <select id="wItemSelect" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-rose-500"></select>
+              </div>
+            </div>
+
+            <div id="wStockInfo" class="rounded-xl bg-rose-50/60 border border-rose-200 px-3.5 py-2.5 text-xs text-slate-700 flex flex-wrap gap-x-5 gap-y-1">
+              <span>Available Stock: <strong class="text-slate-900">—</strong></span>
+              <span>Valued at Avg Buy Cost: <strong class="text-rose-700">—</strong></span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="wQty" class="block text-xs font-semibold text-slate-700 mb-1">Quantity Wasted</label>
+                <input type="number" id="wQty" step="0.1" min="0.1" required placeholder="e.g., 3.5" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-rose-500" />
+              </div>
+              <div>
+                <label for="wReason" class="block text-xs font-semibold text-slate-700 mb-1">Wastage Reason</label>
+                <select id="wReason" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-rose-500">
+                  <option value="Rotten / Spoiled">Rotten / Spoiled</option>
+                  <option value="Unsold End-of-Day">Unsold End-of-Day</option>
+                  <option value="Crushed / Transit Damage">Crushed / Transit Damage</option>
+                  <option value="Moisture / Weight Loss">Moisture / Weight Loss</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-slate-100">
+              <div class="text-sm text-slate-600">
+                Wastage Loss Value: <strong id="wPreviewLoss" class="text-lg text-rose-600">₹0</strong>
+              </div>
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-rose-600 text-white text-sm font-semibold hover:bg-rose-700 transition shadow-sm flex items-center gap-1.5">
+                <i data-lucide="check" class="w-4 h-4"></i> Save Wastage
+              </button>
+            </div>
+          </form>
+
+          <!-- FORM 4: EXPENSE -->
+          <form id="form-expense" class="hidden space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div>
+                <h3 class="text-base font-bold text-slate-900">Record Daily Shop Expense</h3>
+                <p class="text-xs text-slate-500">Include tempo/auto freight, polybags, daily rent, helper wages, or ice</p>
+              </div>
+              <span class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-100 text-amber-800">Overhead</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label for="eDate" class="block text-xs font-semibold text-slate-700 mb-1">Date</label>
+                <input type="date" id="eDate" required class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+              </div>
+              <div>
+                <label for="eCategory" class="block text-xs font-semibold text-slate-700 mb-1">Expense Category</label>
+                <select id="eCategory" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm bg-white focus:outline-none focus:ring-2 focus:ring-amber-500">
+                  <option value="Mandi Transport / Tempo">Mandi Transport / Tempo</option>
+                  <option value="Carry Bags & Packaging">Carry Bags & Packaging</option>
+                  <option value="Shop Rent (Daily Share)">Shop Rent (Daily Share)</option>
+                  <option value="Helper / Staff Wages">Helper / Staff Wages</option>
+                  <option value="Electricity / Ice / Water">Electricity / Ice / Water</option>
+                  <option value="Other Misc Expense">Other Misc Expense</option>
+                </select>
+              </div>
+              <div>
+                <label for="eAmount" class="block text-xs font-semibold text-slate-700 mb-1">Amount (₹)</label>
+                <input type="number" id="eAmount" step="1" min="1" required placeholder="e.g., 350" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+              </div>
+              <div>
+                <label for="eNote" class="block text-xs font-semibold text-slate-700 mb-1">Note (Optional)</label>
+                <input type="text" id="eNote" placeholder="e.g., Morning mandi tempo fare" class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-amber-500" />
+              </div>
+            </div>
+
+            <div class="flex justify-end pt-2 border-t border-slate-100">
+              <button type="submit" class="px-5 py-2.5 rounded-xl bg-amber-600 text-white text-sm font-semibold hover:bg-amber-700 transition shadow-sm flex items-center gap-1.5">
+                <i data-lucide="check" class="w-4 h-4"></i> Save Expense
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Right Side: Recent Activity Feed -->
+        <div class="bg-white rounded-2xl p-5 border border-slate-200 shadow-sm flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-slate-900">Recent Entries</h3>
+            <button type="button" id="btnViewFullLedger" class="text-xs font-semibold text-emerald-600 hover:text-emerald-700">View All →</button>
+          </div>
+          <div id="recentActivityList" class="space-y-2.5 flex-1 overflow-y-auto max-h-[420px] custom-scrollbar pr-1"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== VIEW: ITEMS & STOCK ===================== -->
+    <div id="view-inventory" class="hidden space-y-4 animate-fade">
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2 flex-1 min-w-[220px]">
+          <div class="relative flex-1 max-w-xs">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="invSearch" placeholder="Search item (e.g. Tomato)..." class="w-full pl-9 pr-3 py-1.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+          </div>
+          <select id="invCategoryFilter" class="rounded-xl border border-slate-200 px-3 py-1.5 text-sm bg-white text-slate-700">
+            <option value="all">All Categories</option>
+            <option value="Vegetable">Vegetables</option>
+            <option value="Fruit">Fruits</option>
+            <option value="Leafy & Herbs">Leafy & Herbs</option>
+          </select>
+        </div>
+        <div class="flex items-center gap-2">
+          <label for="invSort" class="text-xs font-medium text-slate-500">Sort by:</label>
+          <select id="invSort" class="rounded-xl border border-slate-200 px-3 py-1.5 text-sm bg-white text-slate-700">
+            <option value="profit_desc">Highest Net Profit</option>
+            <option value="profit_asc">Lowest Net Profit</option>
+            <option value="wastage_desc">Highest Wastage Loss</option>
+            <option value="stock_desc">Most Remaining Stock</option>
+            <option value="sales_desc">Highest Sales</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto custom-scrollbar">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <th class="py-3 px-4">Item</th>
+                <th class="py-3 px-3 text-right">Bought (Avg Cost)</th>
+                <th class="py-3 px-3 text-right">Sold (Avg Price)</th>
+                <th class="py-3 px-3 text-right">Wasted (Loss)</th>
+                <th class="py-3 px-3 text-right">Remaining Stock</th>
+                <th class="py-3 px-3 text-right">Net Item Profit</th>
+                <th class="py-3 px-4 text-right">Quick Action</th>
+              </tr>
+            </thead>
+            <tbody id="inventoryTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== VIEW: LEDGER ===================== -->
+    <div id="view-ledger" class="hidden space-y-4 animate-fade">
+      <div class="bg-white rounded-2xl p-4 border border-slate-200 shadow-sm flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" data-ledger-type="all" class="ledger-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white">All</button>
+          <button type="button" data-ledger-type="purchase" class="ledger-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Purchases</button>
+          <button type="button" data-ledger-type="sale" class="ledger-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Sales</button>
+          <button type="button" data-ledger-type="wastage" class="ledger-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Wastage</button>
+          <button type="button" data-ledger-type="expense" class="ledger-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200">Expenses</button>
+        </div>
+        <div class="relative min-w-[200px] flex-1 max-w-xs">
+          <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+          <input type="text" id="ledgerSearch" placeholder="Filter by item or note..." class="w-full pl-9 pr-3 py-1.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500" />
+        </div>
+      </div>
+
+      <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div class="overflow-x-auto custom-scrollbar">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-50 border-b border-slate-200 text-[11px] font-bold uppercase tracking-wider text-slate-500">
+                <th class="py-3 px-4">Date</th>
+                <th class="py-3 px-3">Type</th>
+                <th class="py-3 px-3">Item / Category</th>
+                <th class="py-3 px-3 text-right">Qty</th>
+                <th class="py-3 px-3 text-right">Rate (₹)</th>
+                <th class="py-3 px-3 text-right">Total (₹)</th>
+                <th class="py-3 px-3">Note / Reason</th>
+                <th class="py-3 px-4 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody id="ledgerTableBody" class="divide-y divide-slate-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- Data Management Modal (Backup / Restore / Reset) -->
+  <div id="dataModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 shadow-xl border border-slate-200 space-y-4">
+      <div class="flex items-center justify-between">
+        <h3 class="text-base font-bold text-slate-900">Manage Shop Data</h3>
+        <button type="button" id="btnCloseDataModal" class="p-1 rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <p class="text-xs text-slate-600">Your records are saved automatically in this browser. Back them up regularly or switch between sample data and a clean slate.</p>
+
+      <div class="space-y-2.5">
+        <button type="button" id="btnBackupJson" class="w-full flex items-center justify-between px-4 py-3 rounded-xl border border-slate-200 hover:bg-slate-50 transition text-sm font-medium text-slate-800">
+          <span class="flex items-center gap-2"><i data-lucide="file-down" class="w-4 h-4 text-blue-600"></i> Download JSON Backup</span>
+          <span class="text-xs text-slate-400">.json</span>
+        </button>
+
+        <label class="w-full flex items-center justify-between px-4 py-3 rounded-xl border border-slate-200 hover:bg-slate-50 transition text-sm font-medium text-slate-800 cursor-pointer">
+          <span class="flex items-center gap-2"><i data-lucide="file-up" class="w-4 h-4 text-emerald-600"></i> Restore from JSON Backup</span>
+          <span class="text-xs text-slate-400">Upload</span>
+          <input type="file" id="inputRestoreJson" accept=".json,application/json" class="hidden" />
+        </label>
+
+        <button type="button" id="btnLoadSample" class="w-full flex items-center justify-between px-4 py-3 rounded-xl border border-slate-200 hover:bg-slate-50 transition text-sm font-medium text-slate-800">
+          <span class="flex items-center gap-2"><i data-lucide="sparkles" class="w-4 h-4 text-amber-600"></i> Load Sample Shop Data</span>
+          <span class="text-xs text-slate-400">Demo</span>
+        </button>
+
+        <button type="button" id="btnClearAll" class="w-full flex items-center justify-between px-4 py-3 rounded-xl border border-rose-200 bg-rose-50/50 hover:bg-rose-50 transition text-sm font-semibold text-rose-700">
+          <span class="flex items-center gap-2"><i data-lucide="trash-2" class="w-4 h-4"></i> Clear All Data (Start Empty)</span>
+          <span class="text-xs text-rose-500">Reset</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden items-center gap-2 px-4 py-3 rounded-xl bg-slate-900 text-white text-sm font-medium shadow-lg">
+    <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+    <span id="toastMessage">Saved!</span>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'freshledger_shop_data_v1';
+
+      // Quick presets for Indian fruit & vegetable shops
+      const QUICK_PRODUCE = [
+        { name: 'Onion', category: 'Vegetable', unit: 'kg' },
+        { name: 'Tomato', category: 'Vegetable', unit: 'kg' },
+        { name: 'Potato', category: 'Vegetable', unit: 'kg' },
+        { name: 'Banana', category: 'Fruit', unit: 'dozen' },
+        { name: 'Apple', category: 'Fruit', unit: 'kg' },
+        { name: 'Coriander', category: 'Leafy & Herbs', unit: 'bunch' },
+        { name: 'Spinach (Palak)', category: 'Leafy & Herbs', unit: 'bunch' },
+        { name: 'Okra (Bhindi)', category: 'Vegetable', unit: 'kg' },
+        { name: 'Pomegranate', category: 'Fruit', unit: 'kg' },
+        { name: 'Capsicum', category: 'Vegetable', unit: 'kg' },
+        { name: 'Lemon', category: 'Vegetable', unit: 'dozen' },
+        { name: 'Grapes', category: 'Fruit', unit: 'kg' }
+      ];
+
+      // Helpers for dates
+      function formatDateISO(dateObj) {
+        const y = dateObj.getFullYear();
+        const m = String(dateObj.getMonth() + 1).padStart(2, '0');
+        const d = String(dateObj.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      }
+
+      function getDaysAgoISO(daysAgo) {
+        const d = new Date();
+        d.setDate(d.getDate() - daysAgo);
+        return formatDateISO(d);
+      }
+
+      const TODAY_ISO = formatDateISO(new Date());
+
+      function generateSampleData() {
+        const d0 = getDaysAgoISO(0);
+        const d1 = getDaysAgoISO(1);
+        const d2 = getDaysAgoISO(2);
+        return {
+          isSample: true,
+          purchases: [
+            { id: 'p1', date: d2, item: 'Onion', category: 'Vegetable', unit: 'kg', qty: 60, price: 26, note: 'APMC Mandi' },
+            { id: 'p2', date: d2, item: 'Tomato', category: 'Vegetable', unit: 'kg', qty: 40, price: 32, note: 'Local crate' },
+            { id: 'p3', date: d2, item: 'Potato', category: 'Vegetable', unit: 'kg', qty: 50, price: 20, note: 'Indore lot' },
+            { id: 'p4', date: d2, item: 'Banana', category: 'Fruit', unit: 'dozen', qty: 25, price: 38, note: 'Jalgaon lot' },
+            { id: 'p5', date: d1, item: 'Apple', category: 'Fruit', unit: 'kg', qty: 20, price: 115, note: 'Himachal box' },
+            { id: 'p6', date: d1, item: 'Spinach (Palak)', category: 'Leafy & Herbs', unit: 'bunch', qty: 40, price: 10, note: 'Morning farm' },
+            { id: 'p7', date: d1, item: 'Coriander', category: 'Leafy & Herbs', unit: 'bunch', qty: 35, price: 8, note: 'Fresh bundles' },
+            { id: 'p8', date: d0, item: 'Tomato', category: 'Vegetable', unit: 'kg', qty: 30, price: 34, note: 'Morning refill' },
+            { id: 'p9', date: d0, item: 'Pomegranate', category: 'Fruit', unit: 'kg', qty: 15, price: 120, note: 'Nashik grade A' },
+            { id: 'p10', date: d0, item: 'Okra (Bhindi)', category: 'Vegetable', unit: 'kg', qty: 18, price: 42, note: 'Fresh lot' }
+          ],
+          sales: [
+            { id: 's1', date: d2, item: 'Onion', qty: 32, price: 38, note: 'Retail sales' },
+            { id: 's2', date: d2, item: 'Tomato', qty: 28, price: 48, note: 'Retail sales' },
+            { id: 's3', date: d2, item: 'Potato', qty: 26, price: 30, note: 'Retail sales' },
+            { id: 's4', date: d2, item: 'Banana', qty: 16, price: 55, note: 'Retail sales' },
+            { id: 's5', date: d1, item: 'Onion', qty: 22, price: 38, note: 'Day 2 sales' },
+            { id: 's6', date: d1, item: 'Apple', qty: 12, price: 160, note: 'Retail sales' },
+            { id: 's7', date: d1, item: 'Spinach (Palak)', qty: 28, price: 18, note: 'Morning rush' },
+            { id: 's8', date: d1, item: 'Coriander', qty: 26, price: 15, note: 'Retail sales' },
+            { id: 's9', date: d1, item: 'Banana', qty: 7, price: 52, note: 'Afternoon batch' },
+            { id: 's10', date: d0, item: 'Tomato', qty: 29, price: 50, note: 'Today sales' },
+            { id: 's11', date: d0, item: 'Pomegranate', qty: 9, price: 170, note: 'Today sales' },
+            { id: 's12', date: d0, item: 'Okra (Bhindi)', qty: 14, price: 62, note: 'Today sales' },
+            { id: 's13', date: d0, item: 'Potato', qty: 18, price: 32, note: 'Today sales' }
+          ],
+          wastage: [
+            { id: 'w1', date: d2, item: 'Tomato', qty: 5.5, reason: 'Crushed / Transit Damage' },
+            { id: 'w2', date: d1, item: 'Spinach (Palak)', qty: 9, reason: 'Unsold End-of-Day' },
+            { id: 'w3', date: d1, item: 'Coriander', qty: 6, reason: 'Rotten / Spoiled' },
+            { id: 'w4', date: d1, item: 'Banana', qty: 2, reason: 'Rotten / Spoiled' },
+            { id: 'w5', date: d0, item: 'Tomato', qty: 3, reason: 'Rotten / Spoiled' },
+            { id: 'w6', date: d0, item: 'Onion', qty: 1.5, reason: 'Moisture / Weight Loss' }
+          ],
+          expenses: [
+            { id: 'e1', date: d2, category: 'Mandi Transport / Tempo', amount: 350, note: 'Morning mandi tempo' },
+            { id: 'e2', date: d2, category: 'Shop Rent (Daily Share)', amount: 400, note: 'Daily rent share' },
+            { id: 'e3', date: d1, category: 'Carry Bags & Packaging', amount: 220, note: '1kg & 2kg bags' },
+            { id: 'e4', date: d1, category: 'Shop Rent (Daily Share)', amount: 400, note: 'Daily rent share' },
+            { id: 'e5', date: d0, category: 'Mandi Transport / Tempo', amount: 280, note: 'Auto freight' },
+            { id: 'e6', date: d0, category: 'Helper / Staff Wages', amount: 450, note: 'Shop assistant' },
+            { id: 'e7', date: d0, category: 'Shop Rent (Daily Share)', amount: 400, note: 'Daily rent share' }
+          ]
+        };
+      }
+
+      // App State
+      let state = {
+        data: null,
+        activeTab: 'dashboard',
+        entryMode: 'purchase',
+        dateRange: '7d',
+        customDate: '',
+        ledgerType: 'all',
+        ledgerSearch: '',
+        invSearch: '',
+        invCategory: 'all',
+        invSort: 'profit_desc'
+      };
+
+      let dailyChartInstance = null;
+      let itemChartInstance = null;
+      let toastTimer = null;
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && Array.isArray(parsed.purchases) && Array.isArray(parsed.sales) && Array.isArray(parsed.wastage) && Array.isArray(parsed.expenses)) {
+              state.data = parsed;
+              return;
+            }
+          }
+        } catch (err) {
+          // Storage blocked or corrupted — fall back to sample data
+        }
+        state.data = generateSampleData();
+        saveState();
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.data));
+        } catch (err) {
+          // Ignore storage quota / sandbox restrictions
+        }
+      }
+
+      function formatINR(num) {
+        const val = Number.isFinite(num) ? num : 0;
+        const sign = val < 0 ? '-' : '';
+        const absVal = Math.abs(val);
+        return sign + '₹' + absVal.toLocaleString('en-IN', { maximumFractionDigits: 0 });
+      }
+
+      function formatQty(num) {
+        const val = Number.isFinite(num) ? num : 0;
+        return Number.isInteger(val) ? String(val) : val.toFixed(1);
+      }
+
+      function escapeHTML(str) {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById('toast');
+        const txt = document.getElementById('toastMessage');
+        txt.textContent = msg;
+        el.classList.remove('hidden');
+        el.classList.add('flex');
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+          el.classList.add('hidden');
+          el.classList.remove('flex');
+        }, 2600);
+      }
+
+      // Compute all-time item catalog (for weighted avg buy cost & available stock)
+      function getAllTimeItemStats() {
+        const map = new Map();
+        const ensure = (name, category, unit) => {
+          const key = name.trim().toLowerCase();
+          if (!map.has(key)) {
+            map.set(key, {
+              key,
+              name: name.trim(),
+              category: category || 'Vegetable',
+              unit: unit || 'kg',
+              boughtQty: 0,
+              boughtValue: 0,
+              soldQty: 0,
+              soldValue: 0,
+              wastedQty: 0
+            });
+          }
+          const rec = map.get(key);
+          if (category) rec.category = category;
+          if (unit) rec.unit = unit;
+          return rec;
+        };
+
+        state.data.purchases.forEach(p => {
+          const rec = ensure(p.item, p.category, p.unit);
+          rec.boughtQty += Number(p.qty) || 0;
+          rec.boughtValue += (Number(p.qty) || 0) * (Number(p.price) || 0);
+        });
+        state.data.sales.forEach(s => {
+          const rec = ensure(s.item);
+          rec.soldQty += Number(s.qty) || 0;
+          rec.soldValue += (Number(s.qty) || 0) * (Number(s.price) || 0);
+        });
+        state.data.wastage.forEach(w => {
+          const rec = ensure(w.item);
+          rec.wastedQty += Number(w.qty) || 0;
+        });
+
+        map.forEach(rec => {
+          rec.avgBuyCost = rec.boughtQty > 0 ? rec.boughtValue / rec.boughtQty : 0;
+          rec.remainingQty = Math.max(0, rec.boughtQty - rec.soldQty - rec.wastedQty);
+          rec.remainingValue = rec.remainingQty * rec.avgBuyCost;
+        });
+
+        return map;
+      }
+
+      function isDateInPeriod(isoDate) {
+        if (!isoDate) return false;
+        if (state.dateRange === 'all') return true;
+        if (state.dateRange === 'custom' && state.customDate) {
+          return isoDate === state.customDate;
+        }
+        if (state.dateRange === 'today') {
+          return isoDate === TODAY_ISO;
+        }
+        const days = state.dateRange === '7d' ? 7 : 30;
+        const cutoff = getDaysAgoISO(days - 1);
+        return isoDate >= cutoff && isoDate <= TODAY_ISO;
+      }
+
+      function getPeriodLabel() {
+        if (state.dateRange === 'today') return `Today (${TODAY_ISO})`;
+        if (state.dateRange === '7d') return 'Last 7 Days';
+        if (state.dateRange === '30d') return 'Last 30 Days';
+        if (state.dateRange === 'custom' && state.customDate) return `Date: ${state.customDate}`;
+        return 'All Time';
+      }
+
+      // Compute analytics for currently selected date range
+      function computePeriodAnalytics() {
+        const allTimeMap = getAllTimeItemStats();
+        const purchases = state.data.purchases.filter(p => isDateInPeriod(p.date));
+        const sales = state.data.sales.filter(s => isDateInPeriod(s.date));
+        const wastage = state.data.wastage.filter(w => isDateInPeriod(w.date));
+        const expenses = state.data.expenses.filter(e => isDateInPeriod(e.date));
+
+        const itemMap = new Map();
+        const ensure = (name) => {
+          const key = name.trim().toLowerCase();
+          const globalInfo = allTimeMap.get(key);
+          if (!itemMap.has(key)) {
+            itemMap.set(key, {
+              key,
+              name: globalInfo ? globalInfo.name : name.trim(),
+              category: globalInfo ? globalInfo.category : 'Vegetable',
+              unit: globalInfo ? globalInfo.unit : 'kg',
+              boughtQty: 0,
+              boughtValue: 0,
+              soldQty: 0,
+              soldValue: 0,
+              wastedQty: 0,
+              globalAvgBuyCost: globalInfo ? globalInfo.avgBuyCost : 0,
+              remainingQty: globalInfo ? globalInfo.remainingQty : 0,
+              remainingValue: globalInfo ? globalInfo.remainingValue : 0
+            });
+          }
+          return itemMap.get(key);
+        };
+
+        purchases.forEach(p => {
+          const rec = ensure(p.item);
+          rec.boughtQty += Number(p.qty) || 0;
+          rec.boughtValue += (Number(p.qty) || 0) * (Number(p.price) || 0);
+        });
+        sales.forEach(s => {
+          const rec = ensure(s.item);
+          rec.soldQty += Number(s.qty) || 0;
+          rec.soldValue += (Number(s.qty) || 0) * (Number(s.price) || 0);
+        });
+        wastage.forEach(w => {
+          const rec = ensure(w.item);
+          rec.wastedQty += Number(w.qty) || 0;
+        });
+
+        let totalSales = 0;
+        let totalBought = 0;
+        let totalCogsSold = 0;
+        let totalWastageLoss = 0;
+        let totalRemainingValue = 0;
+
+        const items = [];
+        itemMap.forEach(rec => {
+          const effectiveBuyCost = rec.boughtQty > 0 ? (rec.boughtValue / rec.boughtQty) : rec.globalAvgBuyCost;
+          rec.avgBuyCost = effectiveBuyCost;
+          rec.avgSellPrice = rec.soldQty > 0 ? (rec.soldValue / rec.soldQty) : 0;
+          rec.cogsSold = rec.soldQty * effectiveBuyCost;
+          rec.grossProfit = rec.soldValue - rec.cogsSold;
+          rec.wastageLoss = rec.wastedQty * effectiveBuyCost;
+          rec.netProfit = rec.grossProfit - rec.wastageLoss;
+          rec.marginPct = rec.soldValue > 0 ? (rec.netProfit / rec.soldValue) * 100 : 0;
+
+          totalSales += rec.soldValue;
+          totalBought += rec.boughtValue;
+          totalCogsSold += rec.cogsSold;
+          totalWastageLoss += rec.wastageLoss;
+          items.push(rec);
+        });
+
+        allTimeMap.forEach(rec => {
+          totalRemainingValue += rec.remainingValue;
+        });
+
+        const totalExpenses = expenses.reduce((sum, e) => sum + (Number(e.amount) || 0), 0);
+        const grossProfit = totalSales - totalCogsSold;
+        const netProfit = grossProfit - totalWastageLoss - totalExpenses;
+        const netMarginPct = totalSales > 0 ? (netProfit / totalSales) * 100 : 0;
+        const wastagePct = totalBought > 0
+          ? (totalWastageLoss / totalBought) * 100
+          : (totalCogsSold + totalWastageLoss > 0 ? (totalWastageLoss / (totalCogsSold + totalWastageLoss)) * 100 : 0);
+        const cashFlow = totalSales - totalBought - totalExpenses;
+
+        // Daily series
+        const dateSet = new Set();
+        purchases.forEach(p => dateSet.add(p.date));
+        sales.forEach(s => dateSet.add(s.date));
+        wastage.forEach(w => dateSet.add(w.date));
+        expenses.forEach(e => dateSet.add(e.date));
+        const dates = Array.from(dateSet).sort();
+
+        const dailySeries = dates.map(date => {
+          const daySales = sales.filter(s => s.date === date);
+          const dayWastage = wastage.filter(w => w.date === date);
+          const dayExp = expenses.filter(e => e.date === date);
+
+          let rev = 0;
+          let cogs = 0;
+          daySales.forEach(s => {
+            const g = allTimeMap.get(s.item.trim().toLowerCase());
+            const cost = g ? g.avgBuyCost : 0;
+            rev += (Number(s.qty) || 0) * (Number(s.price) || 0);
+            cogs += (Number(s.qty) || 0) * cost;
+          });
+
+          let wLoss = 0;
+          dayWastage.forEach(w => {
+            const g = allTimeMap.get(w.item.trim().toLowerCase());
+            const cost = g ? g.avgBuyCost : 0;
+            wLoss += (Number(w.qty) || 0) * cost;
+          });
+
+          const exp = dayExp.reduce((acc, e) => acc + (Number(e.amount) || 0), 0);
+          return {
+            date,
+            revenue: rev,
+            netProfit: (rev - cogs) - wLoss - exp,
+            wastageLoss: wLoss
+          };
+        });
+
+        return {
+          purchases,
+          sales,
+          wastage,
+          expenses,
+          items,
+          allTimeMap,
+          totalSales,
+          totalBought,
+          grossProfit,
+          totalWastageLoss,
+          totalExpenses,
+          netProfit,
+          netMarginPct,
+          wastagePct,
+          totalRemainingValue,
+          cashFlow,
+          dailySeries
+        };
+      }
+
+      // ================= RENDERING =================
+
+      function renderAll() {
+        const analytics = computePeriodAnalytics();
+
+        // Sample banner visibility
+        const sampleBanner = document.getElementById('sampleBanner');
+        if (state.data.isSample) {
+          sampleBanner.classList.remove('hidden');
+        } else {
+          sampleBanner.classList.add('hidden');
+        }
+
+        renderDashboard(analytics);
+        renderEntryDropdowns(analytics.allTimeMap);
+        renderRecentActivity(analytics.allTimeMap);
+        renderInventoryTable(analytics);
+        renderLedgerTable(analytics);
+
+        if (window.lucide) {
+          window.lucide.createIcons();
+        }
+      }
+
+      function renderDashboard(a) {
+        const card = document.getElementById('verdictCard');
+        const badge = document.getElementById('verdictBadge');
+        const periodLabel = document.getElementById('verdictPeriodLabel');
+        const netEl = document.getElementById('verdictNetProfit');
+        const insightEl = document.getElementById('verdictInsight');
+        const marginEl = document.getElementById('verdictMargin');
+        const wastagePctEl = document.getElementById('verdictWastagePct');
+
+        periodLabel.textContent = `Showing ${getPeriodLabel()}`;
+        netEl.textContent = formatINR(a.netProfit);
+        marginEl.textContent = `${a.netMarginPct.toFixed(1)}%`;
+        wastagePctEl.textContent = `${a.wastagePct.toFixed(1)}%`;
+
+        const hasData = a.purchases.length + a.sales.length + a.wastage.length + a.expenses.length > 0;
+        card.className = 'rounded-2xl p-5 border shadow-sm transition-colors ';
+
+        if (!hasData) {
+          card.className += 'bg-slate-50 border-slate-200';
+          badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-slate-700 text-white';
+          badge.innerHTML = '<i data-lucide="info" class="w-3.5 h-3.5"></i> NO DATA IN PERIOD';
+          insightEl.textContent = 'No transactions recorded for this period yet. Tap "Log Entry" to record your mandi purchases, sales, and wastage.';
+        } else if (a.netProfit > 0) {
+          card.className += 'bg-emerald-50 border-emerald-200';
+          badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-emerald-600 text-white';
+          badge.innerHTML = '<i data-lucide="trending-up" class="w-3.5 h-3.5"></i> PROFITABLE';
+          const topWaste = [...a.items].sort((x, y) => y.wastageLoss - x.wastageLoss)[0];
+          if (topWaste && topWaste.wastageLoss > 0) {
+            insightEl.textContent = `Your shop is making money (${a.netMarginPct.toFixed(1)}% net margin). Cutting wastage on ${topWaste.name} (${formatINR(topWaste.wastageLoss)} lost) would boost profit even further.`;
+          } else {
+            insightEl.textContent = `Your shop is profitable with ${a.netMarginPct.toFixed(1)}% net margin and zero wastage loss in this period.`;
+          }
+        } else if (a.netProfit < 0) {
+          card.className += 'bg-rose-50 border-rose-200';
+          badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-rose-600 text-white';
+          badge.innerHTML = '<i data-lucide="trending-down" class="w-3.5 h-3.5"></i> IN LOSS';
+          const cause = a.totalWastageLoss > a.totalExpenses
+            ? `high wastage (${formatINR(a.totalWastageLoss)})`
+            : `shop overheads (${formatINR(a.totalExpenses)}) relative to sales volume`;
+          insightEl.textContent = `Your shop is currently in a net loss of ${formatINR(Math.abs(a.netProfit))}, mainly driven by ${cause}. Check the Item-wise table to adjust buy quantities or selling prices.`;
+        } else {
+          card.className += 'bg-amber-50 border-amber-200';
+          badge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider bg-amber-600 text-white';
+          badge.innerHTML = '<i data-lucide="minus" class="w-3.5 h-3.5"></i> BREAK-EVEN';
+          insightEl.textContent = 'Revenue is exactly covering sold stock cost, wastage, and expenses. Increasing margin or reducing spoilage will push you into profit.';
+        }
+
+        // KPIs
+        document.getElementById('kpiSales').textContent = formatINR(a.totalSales);
+        document.getElementById('kpiSalesSub').textContent = `${a.sales.length} sale ${a.sales.length === 1 ? 'entry' : 'entries'}`;
+
+        document.getElementById('kpiBought').textContent = formatINR(a.totalBought);
+        document.getElementById('kpiBoughtSub').textContent = `${a.purchases.length} purchase ${a.purchases.length === 1 ? 'lot' : 'lots'}`;
+
+        document.getElementById('kpiGross').textContent = formatINR(a.grossProfit);
+        const grossPct = a.totalSales > 0 ? (a.grossProfit / a.totalSales) * 100 : 0;
+        document.getElementById('kpiGrossSub').textContent = `${grossPct.toFixed(1)}% gross margin`;
+
+        document.getElementById('kpiWastage').textContent = formatINR(a.totalWastageLoss);
+        document.getElementById('kpiWastageSub').textContent = `${a.wastage.length} spoilage ${a.wastage.length === 1 ? 'log' : 'logs'}`;
+
+        document.getElementById('kpiExpenses').textContent = formatINR(a.totalExpenses);
+        document.getElementById('kpiExpensesSub').textContent = `${a.expenses.length} expense ${a.expenses.length === 1 ? 'entry' : 'entries'}`;
+
+        // Formula bar
+        document.getElementById('eqGross').textContent = formatINR(a.grossProfit);
+        document.getElementById('eqWastage').textContent = formatINR(a.totalWastageLoss);
+        document.getElementById('eqExpenses').textContent = formatINR(a.totalExpenses);
+        const eqNet = document.getElementById('eqNet');
+        eqNet.textContent = formatINR(a.netProfit);
+        eqNet.className = 'px-2.5 py-0.5 rounded font-bold text-white ' + (a.netProfit >= 0 ? 'bg-emerald-600' : 'bg-rose-600');
+
+        document.getElementById('eqStockVal').textContent = formatINR(a.totalRemainingValue);
+        const cfEl = document.getElementById('eqCashFlow');
+        cfEl.textContent = formatINR(a.cashFlow);
+        cfEl.className = a.cashFlow >= 0 ? 'text-emerald-700 font-bold' : 'text-rose-600 font-bold';
+
+        // Top Winners & Top Wastage Lists
+        const winners = [...a.items].filter(i => i.netProfit > 0).sort((x, y) => y.netProfit - x.netProfit).slice(0, 4);
+        const winnersEl = document.getElementById('topWinnersList');
+        if (winners.length === 0) {
+          winnersEl.innerHTML = '<p class="text-xs text-slate-400 py-3">No profitable items recorded in this period yet.</p>';
+        } else {
+          winnersEl.innerHTML = winners.map(item => `
+            <div class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 border border-slate-100">
+              <div>
+                <div class="font-semibold text-slate-900">${escapeHTML(item.name)}</div>
+                <div class="text-xs text-slate-500">Sold ${formatQty(item.soldQty)} ${escapeHTML(item.unit)} · Margin ${item.marginPct.toFixed(0)}%</div>
+              </div>
+              <div class="text-right">
+                <div class="font-bold text-emerald-700">+${formatINR(item.netProfit)}</div>
+                <div class="text-[11px] text-slate-400">Net profit</div>
+              </div>
+            </div>
+          `).join('');
+        }
+
+        const wasters = [...a.items].filter(i => i.wastageLoss > 0).sort((x, y) => y.wastageLoss - x.wastageLoss).slice(0, 4);
+        const wastageEl = document.getElementById('topWastageList');
+        if (wasters.length === 0) {
+          wastageEl.innerHTML = '<p class="text-xs text-slate-400 py-3">Zero wastage recorded in this period. Great stock control!</p>';
+        } else {
+          wastageEl.innerHTML = wasters.map(item => `
+            <div class="flex items-center justify-between p-2.5 rounded-xl bg-rose-50/50 border border-rose-100">
+              <div>
+                <div class="font-semibold text-slate-900">${escapeHTML(item.name)}</div>
+                <div class="text-xs text-slate-500">Wasted ${formatQty(item.wastedQty)} ${escapeHTML(item.unit)} @ ${formatINR(item.avgBuyCost)}/${escapeHTML(item.unit)}</div>
+              </div>
+              <div class="text-right">
+                <div class="font-bold text-rose-600">-${formatINR(item.wastageLoss)}</div>
+                <div class="text-[11px] text-slate-400">Cost lost</div>
+              </div>
+            </div>
+          `).join('');
+        }
+
+        renderCharts(a);
+      }
+
+      function renderCharts(a) {
+        // 1. Daily Revenue vs Net Profit
+        const dailyCanvas = document.getElementById('dailyChart');
+        if (dailyChartInstance) {
+          dailyChartInstance.destroy();
+          dailyChartInstance = null;
+        }
+        const labels = a.dailySeries.length ? a.dailySeries.map(d => d.date.slice(5)) : ['No Data'];
+        const revData = a.dailySeries.length ? a.dailySeries.map(d => Math.round(d.revenue)) : [0];
+        const netData = a.dailySeries.length ? a.dailySeries.map(d => Math.round(d.netProfit)) : [0];
+        const wasteData = a.dailySeries.length ? a.dailySeries.map(d => Math.round(d.wastageLoss)) : [0];
+
+        if (window.Chart) {
+          dailyChartInstance = new Chart(dailyCanvas.getContext('2d'), {
+            type: 'bar',
+            data: {
+              labels,
+              datasets: [
+                {
+                  label: 'Sales Revenue (₹)',
+                  data: revData,
+                  backgroundColor: 'rgba(16, 185, 129, 0.25)',
+                  borderColor: '#059669',
+                  borderWidth: 1.5,
+                  borderRadius: 6
+                },
+                {
+                  label: 'Net Profit (₹)',
+                  data: netData,
+                  backgroundColor: netData.map(v => v >= 0 ? '#059669' : '#e11d48'),
+                  borderRadius: 6
+                },
+                {
+                  label: 'Wastage Loss (₹)',
+                  data: wasteData,
+                  backgroundColor: 'rgba(244, 63, 94, 0.45)',
+                  borderRadius: 6
+                }
+              ]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }
+              },
+              scales: {
+                y: {
+                  beginAtZero: true,
+                  ticks: { callback: v => '₹' + v }
+                }
+              }
+            }
+          });
+        }
+
+        // 2. Item-wise Profit vs Wastage
+        const itemCanvas = document.getElementById('itemChart');
+        if (itemChartInstance) {
+          itemChartInstance.destroy();
+          itemChartInstance = null;
+        }
+        const topItems = [...a.items]
+          .sort((x, y) => (Math.abs(y.netProfit) + y.wastageLoss) - (Math.abs(x.netProfit) + x.wastageLoss))
+          .slice(0, 7);
+
+        const iLabels = topItems.length ? topItems.map(i => i.name) : ['No Items'];
+        const iProfits = topItems.length ? topItems.map(i => Math.round(i.netProfit)) : [0];
+        const iWaste = topItems.length ? topItems.map(i => Math.round(i.wastageLoss)) : [0];
+
+        if (window.Chart) {
+          itemChartInstance = new Chart(itemCanvas.getContext('2d'), {
+            type: 'bar',
+            data: {
+              labels: iLabels,
+              datasets: [
+                {
+                  label: 'Net Profit (₹)',
+                  data: iProfits,
+                  backgroundColor: iProfits.map(v => v >= 0 ? '#0d9488' : '#e11d48'),
+                  borderRadius: 6
+                },
+                {
+                  label: 'Wastage Loss (₹)',
+                  data: iWaste,
+                  backgroundColor: 'rgba(244, 63, 94, 0.35)',
+                  borderColor: '#e11d48',
+                  borderWidth: 1,
+                  borderRadius: 6
+                }
+              ]
+            },
+            options: {
+              indexAxis: 'y',
+              responsive: true,
+              maintainAspectRatio: false,
+              plugins: {
+                legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } }
+              },
+              scales: {
+                x: {
+                  ticks: { callback: v => '₹' + v }
+                }
+              }
+            }
+          });
+        }
+      }
+
+      function renderEntryDropdowns(allTimeMap) {
+        const items = Array.from(allTimeMap.values()).sort((a, b) => a.name.localeCompare(b.name));
+        const sSelect = document.getElementById('sItemSelect');
+        const wSelect = document.getElementById('wItemSelect');
+        const prevS = sSelect.value;
+        const prevW = wSelect.value;
+
+        if (items.length === 0) {
+          const emptyOpt = '<option value="">Add a Purchase first to stock items</option>';
+          sSelect.innerHTML = emptyOpt;
+          wSelect.innerHTML = emptyOpt;
+        } else {
+          const opts = items.map(it =>
+            `<option value="${escapeHTML(it.name)}">${escapeHTML(it.name)} (${formatQty(it.remainingQty)} ${escapeHTML(it.unit)} left)</option>`
+          ).join('');
+          sSelect.innerHTML = opts;
+          wSelect.innerHTML = opts;
+          if (prevS && items.some(i => i.name === prevS)) sSelect.value = prevS;
+          if (prevW && items.some(i => i.name === prevW)) wSelect.value = prevW;
+        }
+
+        updateSaleStockHelper();
+        updateWastageStockHelper();
+      }
+
+      function updateSaleStockHelper() {
+        const allTimeMap = getAllTimeItemStats();
+        const itemName = document.getElementById('sItemSelect').value;
+        const infoEl = document.getElementById('sStockInfo');
+        const rec = itemName ? allTimeMap.get(itemName.trim().toLowerCase()) : null;
+        if (!rec) {
+          infoEl.innerHTML = '<span>No stock items found. Log a <strong>Stock Bought</strong> entry first.</span>';
+        } else {
+          infoEl.innerHTML = `
+            <span>Available Stock: <strong class="text-slate-900">${formatQty(rec.remainingQty)} ${escapeHTML(rec.unit)}</strong></span>
+            <span>Avg Buy Cost: <strong class="text-blue-700">${formatINR(rec.avgBuyCost)}/${escapeHTML(rec.unit)}</strong></span>
+          `;
+        }
+        updateSalePreview();
+      }
+
+      function updateSalePreview() {
+        const allTimeMap = getAllTimeItemStats();
+        const itemName = document.getElementById('sItemSelect').value;
+        const rec = itemName ? allTimeMap.get(itemName.trim().toLowerCase()) : null;
+        const qty = parseFloat(document.getElementById('sQty').value) || 0;
+        const price = parseFloat(document.getElementById('sPrice').value) || 0;
+        const total = qty * price;
+        document.getElementById('sPreviewTotal').textContent = formatINR(total);
+
+        const profitEl = document.getElementById('sPreviewProfit');
+        if (rec && qty > 0 && price > 0) {
+          const estProfit = total - (qty * rec.avgBuyCost);
+          profitEl.textContent = `Est. Gross Profit: ${estProfit >= 0 ? '+' : ''}${formatINR(estProfit)}`;
+          profitEl.className = 'text-xs font-semibold ' + (estProfit >= 0 ? 'text-emerald-600' : 'text-rose-600');
+        } else {
+          profitEl.textContent = 'Est. Gross Profit: ₹0';
+          profitEl.className = 'text-xs font-medium text-slate-500';
+        }
+      }
+
+      function updateWastageStockHelper() {
+        const allTimeMap = getAllTimeItemStats();
+        const itemName = document.getElementById('wItemSelect').value;
+        const infoEl = document.getElementById('wStockInfo');
+        const rec = itemName ? allTimeMap.get(itemName.trim().toLowerCase()) : null;
+        if (!rec) {
+          infoEl.innerHTML = '<span>No stock items found. Log a <strong>Stock Bought</strong> entry first.</span>';
+        } else {
+          infoEl.innerHTML = `
+            <span>Available Stock: <strong class="text-slate-900">${formatQty(rec.remainingQty)} ${escapeHTML(rec.unit)}</strong></span>
+            <span>Valued at Avg Buy Cost: <strong class="text-rose-700">${formatINR(rec.avgBuyCost)}/${escapeHTML(rec.unit)}</strong></span>
+          `;
+        }
+        updateWastagePreview();
+      }
+
+      function updateWastagePreview() {
+        const allTimeMap = getAllTimeItemStats();
+        const itemName = document.getElementById('wItemSelect').value;
+        const rec = itemName ? allTimeMap.get(itemName.trim().toLowerCase()) : null;
+        const qty = parseFloat(document.getElementById('wQty').value) || 0;
+        const loss = rec ? qty * rec.avgBuyCost : 0;
+        document.getElementById('wPreviewLoss').textContent = formatINR(loss);
+      }
+
+      function buildUnifiedTransactions(allTimeMap, purchases, sales, wastage, expenses) {
+        const list = [];
+        purchases.forEach(p => {
+          list.push({
+            id: p.id,
+            type: 'purchase',
+            date: p.date,
+            label: p.item,
+            qty: p.qty,
+            unit: p.unit,
+            rate: p.price,
+            total: (Number(p.qty) || 0) * (Number(p.price) || 0),
+            note: p.note || p.category
+          });
+        });
+        sales.forEach(s => {
+          const g = allTimeMap.get(s.item.trim().toLowerCase());
+          list.push({
+            id: s.id,
+            type: 'sale',
+            date: s.date,
+            label: s.item,
+            qty: s.qty,
+            unit: g ? g.unit : 'kg',
+            rate: s.price,
+            total: (Number(s.qty) || 0) * (Number(s.price) || 0),
+            note: s.note || ''
+          });
+        });
+        wastage.forEach(w => {
+          const g = allTimeMap.get(w.item.trim().toLowerCase());
+          const rate = g ? g.avgBuyCost : 0;
+          list.push({
+            id: w.id,
+            type: 'wastage',
+            date: w.date,
+            label: w.item,
+            qty: w.qty,
+            unit: g ? g.unit : 'kg',
+            rate,
+            total: (Number(w.qty) || 0) * rate,
+            note: w.reason || 'Spoilage'
+          });
+        });
+        expenses.forEach(e => {
+          list.push({
+            id: e.id,
+            type: 'expense',
+            date: e.date,
+            label: e.category,
+            qty: null,
+            unit: '',
+            rate: null,
+            total: Number(e.amount) || 0,
+            note: e.note || ''
+          });
+        });
+        return list.sort((a, b) => (b.date.localeCompare(a.date)) || b.id.localeCompare(a.id));
+      }
+
+      function renderRecentActivity(allTimeMap) {
+        const allTx = buildUnifiedTransactions(
+          allTimeMap,
+          state.data.purchases,
+          state.data.sales,
+          state.data.wastage,
+          state.data.expenses
+        ).slice(0, 12);
+
+        const el = document.getElementById('recentActivityList');
+        if (allTx.length === 0) {
+          el.innerHTML = '<p class="text-xs text-slate-400 text-center py-8">No entries logged yet.</p>';
+          return;
+        }
+
+        const badgeMap = {
+          purchase: 'bg-blue-100 text-blue-700',
+          sale: 'bg-emerald-100 text-emerald-700',
+          wastage: 'bg-rose-100 text-rose-700',
+          expense: 'bg-amber-100 text-amber-800'
+        };
+
+        el.innerHTML = allTx.map(tx => `
+          <div class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-100 text-xs">
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <span class="px-1.5 py-0.5 rounded font-bold uppercase text-[10px] ${badgeMap[tx.type]}">${tx.type}</span>
+                <span class="font-semibold text-slate-900 truncate">${escapeHTML(tx.label)}</span>
+              </div>
+              <div class="text-slate-500 mt-0.5 truncate">
+                ${tx.date}${tx.qty !== null ? ` · ${formatQty(tx.qty)} ${escapeHTML(tx.unit)}` : ''}${tx.note ? ` · ${escapeHTML(tx.note)}` : ''}
+              </div>
+            </div>
+            <div class="font-bold whitespace-nowrap ${tx.type === 'sale' ? 'text-emerald-700' : tx.type === 'wastage' ? 'text-rose-600' : 'text-slate-800'}">
+              ${tx.type === 'sale' ? '+' : '-'}${formatINR(tx.total)}
+            </div>
+          </div>
+        `).join('');
+      }
+
+      function renderInventoryTable(a) {
+        const tbody = document.getElementById('inventoryTableBody');
+        let items = [...a.items];
+
+        if (state.invCategory !== 'all') {
+          items = items.filter(i => i.category === state.invCategory);
+        }
+        if (state.invSearch.trim()) {
+          const q = state.invSearch.trim().toLowerCase();
+          items = items.filter(i => i.name.toLowerCase().includes(q));
+        }
+
+        items.sort((x, y) => {
+          switch (state.invSort) {
+            case 'profit_asc': return x.netProfit - y.netProfit;
+            case 'wastage_desc': return y.wastageLoss - x.wastageLoss;
+            case 'stock_desc': return y.remainingQty - x.remainingQty;
+            case 'sales_desc': return y.soldValue - x.soldValue;
+            default: return y.netProfit - x.netProfit;
+          }
+        });
+
+        if (items.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" class="py-10 text-center text-sm text-slate-400">No items match this filter in the selected period.</td></tr>';
+          return;
+        }
+
+        tbody.innerHTML = items.map(item => {
+          const profitClass = item.netProfit > 0 ? 'text-emerald-700' : item.netProfit < 0 ? 'text-rose-600' : 'text-slate-600';
+          return `
+            <tr class="hover:bg-slate-50/80 transition">
+              <td class="py-3 px-4">
+                <div class="font-semibold text-slate-900">${escapeHTML(item.name)}</div>
+                <div class="text-xs text-slate-500">${escapeHTML(item.category)} · ${escapeHTML(item.unit)}</div>
+              </td>
+              <td class="py-3 px-3 text-right">
+                <div class="font-medium text-slate-800">${formatQty(item.boughtQty)} ${escapeHTML(item.unit)}</div>
+                <div class="text-xs text-slate-500">@ ${formatINR(item.avgBuyCost)}</div>
+              </td>
+              <td class="py-3 px-3 text-right">
+                <div class="font-medium text-slate-800">${formatQty(item.soldQty)} ${escapeHTML(item.unit)}</div>
+                <div class="text-xs text-slate-500">${item.soldQty > 0 ? `@ ${formatINR(item.avgSellPrice)}` : '—'}</div>
+              </td>
+              <td class="py-3 px-3 text-right">
+                <div class="font-medium ${item.wastedQty > 0 ? 'text-rose-600' : 'text-slate-400'}">${formatQty(item.wastedQty)} ${escapeHTML(item.unit)}</div>
+                <div class="text-xs ${item.wastageLoss > 0 ? 'text-rose-500' : 'text-slate-400'}">${item.wastageLoss > 0 ? '-' + formatINR(item.wastageLoss) : '₹0'}</div>
+              </td>
+              <td class="py-3 px-3 text-right">
+                <div class="font-semibold text-slate-900">${formatQty(item.remainingQty)} ${escapeHTML(item.unit)}</div>
+                <div class="text-xs text-slate-500">Val: ${formatINR(item.remainingValue)}</div>
+              </td>
+              <td class="py-3 px-3 text-right">
+                <div class="font-bold ${profitClass}">${item.netProfit > 0 ? '+' : ''}${formatINR(item.netProfit)}</div>
+                <div class="text-xs text-slate-500">${item.soldValue > 0 ? `${item.marginPct.toFixed(0)}% margin` : 'No sales'}</div>
+              </td>
+              <td class="py-3 px-4 text-right whitespace-nowrap">
+                <button type="button" data-quick-sell="${escapeHTML(item.name)}" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-xs font-semibold mr-1">Sell</button>
+                <button type="button" data-quick-waste="${escapeHTML(item.name)}" class="px-2.5 py-1 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 text-xs font-semibold">Waste</button>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      function renderLedgerTable(a) {
+        const tbody = document.getElementById('ledgerTableBody');
+        let list = buildUnifiedTransactions(a.allTimeMap, a.purchases, a.sales, a.wastage, a.expenses);
+
+        if (state.ledgerType !== 'all') {
+          list = list.filter(tx => tx.type === state.ledgerType);
+        }
+        if (state.ledgerSearch.trim()) {
+          const q = state.ledgerSearch.trim().toLowerCase();
+          list = list.filter(tx =>
+            tx.label.toLowerCase().includes(q) || (tx.note && tx.note.toLowerCase().includes(q))
+          );
+        }
+
+        if (list.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="8" class="py-10 text-center text-sm text-slate-400">No transactions found for this filter.</td></tr>';
+          return;
+        }
+
+        const badgeMap = {
+          purchase: 'bg-blue-100 text-blue-700',
+          sale: 'bg-emerald-100 text-emerald-700',
+          wastage: 'bg-rose-100 text-rose-700',
+          expense: 'bg-amber-100 text-amber-800'
+        };
+
+        tbody.innerHTML = list.map(tx => `
+          <tr class="hover:bg-slate-50/80 transition">
+            <td class="py-3 px-4 text-slate-600 whitespace-nowrap">${escapeHTML(tx.date)}</td>
+            <td class="py-3 px-3">
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold uppercase ${badgeMap[tx.type]}">${tx.type}</span>
+            </td>
+            <td class="py-3 px-3 font-semibold text-slate-900">${escapeHTML(tx.label)}</td>
+            <td class="py-3 px-3 text-right text-slate-700">${tx.qty !== null ? `${formatQty(tx.qty)} ${escapeHTML(tx.unit)}` : '—'}</td>
+            <td class="py-3 px-3 text-right text-slate-600">${tx.rate !== null ? formatINR(tx.rate) : '—'}</td>
+            <td class="py-3 px-3 text-right font-bold ${tx.type === 'sale' ? 'text-emerald-700' : tx.type === 'wastage' ? 'text-rose-600' : 'text-slate-800'}">
+              ${tx.type === 'sale' ? '+' : '-'}${formatINR(tx.total)}
+            </td>
+            <td class="py-3 px-3 text-xs text-slate-500 max-w-[200px] truncate">${escapeHTML(tx.note || '—')}</td>
+            <td class="py-3 px-4 text-right">
+              <button type="button" data-delete-type="${tx.type}" data-delete-id="${escapeHTML(tx.id)}" class="p-1.5 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 transition" title="Delete entry">
+                <i data-lucide="trash-2" class="w-4 h-4"></i>
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      }
+
+      // ================= INTERACTIONS =================
+
+      function switchTab(tab) {
+        state.activeTab = tab;
+        ['dashboard', 'entry', 'inventory', 'ledger'].forEach(t => {
+          document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+        });
+        document.querySelectorAll('.nav-tab').forEach(btn => {
+          const active = btn.dataset.tab === tab;
+          btn.classList.toggle('tab-active', active);
+          btn.classList.toggle('tab-inactive', !active);
+        });
+        if (tab === 'dashboard') {
+          renderAll();
+        }
+      }
+
+      function switchEntryMode(mode) {
+        state.entryMode = mode;
+        const modes = ['purchase', 'sale', 'wastage', 'expense'];
+        const borderColors = {
+          purchase: ['border-blue-600', 'bg-blue-50'],
+          sale: ['border-emerald-600', 'bg-emerald-50'],
+          wastage: ['border-rose-600', 'bg-rose-50'],
+          expense: ['border-amber-600', 'bg-amber-50']
+        };
+        modes.forEach(m => {
+          document.getElementById(`form-${m}`).classList.toggle('hidden', m !== mode);
+        });
+        document.querySelectorAll('.entry-mode-btn').forEach(btn => {
+          const m = btn.dataset.entryMode;
+          btn.classList.remove('border-blue-600', 'bg-blue-50', 'border-emerald-600', 'bg-emerald-50', 'border-rose-600', 'bg-rose-50', 'border-amber-600', 'bg-amber-50', 'border-slate-200', 'bg-white');
+          if (m === mode) {
+            btn.classList.add(...borderColors[m]);
+          } else {
+            btn.classList.add('border-slate-200', 'bg-white');
+          }
+        });
+      }
+
+      function setDateRange(range) {
+        state.dateRange = range;
+        if (range !== 'custom') {
+          state.customDate = '';
+          document.getElementById('customDateFilter').value = '';
+        }
+        document.querySelectorAll('.range-btn').forEach(btn => {
+          const active = btn.dataset.range === range;
+          btn.classList.toggle('bg-emerald-600', active);
+          btn.classList.toggle('text-white', active);
+          btn.classList.toggle('bg-slate-100', !active);
+          btn.classList.toggle('text-slate-700', !active);
+        });
+        renderAll();
+      }
+
+      function deleteEntry(type, id) {
+        const keyMap = { purchase: 'purchases', sale: 'sales', wastage: 'wastage', expense: 'expenses' };
+        const arrKey = keyMap[type];
+        if (!arrKey) return;
+        state.data[arrKey] = state.data[arrKey].filter(r => r.id !== id);
+        state.data.isSample = false;
+        saveState();
+        renderAll();
+        showToast('Entry deleted');
+      }
+
+      function exportCSV() {
+        const a = computePeriodAnalytics();
+        const rows = [
+          ['FreshLedger Fruit & Veg Shop Report', getPeriodLabel()],
+          [],
+          ['SUMMARY METRIC', 'AMOUNT (INR)'],
+          ['Total Sales Revenue', Math.round(a.totalSales)],
+          ['Stock Bought', Math.round(a.totalBought)],
+          ['Gross Profit (on Sold)', Math.round(a.grossProfit)],
+          ['Wastage Loss', Math.round(a.totalWastageLoss)],
+          ['Operating Expenses', Math.round(a.totalExpenses)],
+          ['Net Profit / Loss', Math.round(a.netProfit)],
+          ['Net Margin %', a.netMarginPct.toFixed(1) + '%'],
+          ['Wastage Rate %', a.wastagePct.toFixed(1) + '%'],
+          [],
+          ['ITEM', 'CATEGORY', 'UNIT', 'BOUGHT QTY', 'AVG BUY COST', 'SOLD QTY', 'AVG SELL PRICE', 'WASTED QTY', 'WASTAGE LOSS', 'REMAINING QTY', 'NET PROFIT']
+        ];
+
+        a.items.forEach(i => {
+          rows.push([
+            i.name,
+            i.category,
+            i.unit,
+            formatQty(i.boughtQty),
+            i.avgBuyCost.toFixed(2),
+            formatQty(i.soldQty),
+            i.avgSellPrice.toFixed(2),
+            formatQty(i.wastedQty),
+            i.wastageLoss.toFixed(2),
+            formatQty(i.remainingQty),
+            i.netProfit.toFixed(2)
+          ]);
+        });
+
+        const csv = rows.map(r => r.map(cell => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = `FreshLedger_Report_${TODAY_ISO}.csv`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        URL.revokeObjectURL(url);
+        showToast('CSV report downloaded');
+      }
+
+      function initQuickChips() {
+        const container = document.getElementById('quickChipsPurchase');
+        container.innerHTML = QUICK_PRODUCE.map((p, idx) => `
+          <button type="button" data-preset-idx="${idx}" class="px-2.5 py-1 rounded-full text-xs font-medium bg-slate-100 hover:bg-blue-100 hover:text-blue-800 text-slate-700 transition">
+            ${escapeHTML(p.name)}
+          </button>
+        `).join('');
+
+        container.addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-preset-idx]');
+          if (!btn) return;
+          const preset = QUICK_PRODUCE[Number(btn.dataset.presetIdx)];
+          if (!preset) return;
+          document.getElementById('pItem').value = preset.name;
+          document.getElementById('pCategory').value = preset.category;
+          document.getElementById('pUnit').value = preset.unit;
+          document.getElementById('pQty').focus();
+        });
+      }
+
+      function bindEvents() {
+        // Tabs
+        document.querySelectorAll('.nav-tab').forEach(btn => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        document.getElementById('btnQuickJumpEntry').addEventListener('click', () => switchTab('entry'));
+        document.getElementById('btnViewFullLedger').addEventListener('click', () => switchTab('ledger'));
+
+        // Date Range
+        document.querySelectorAll('.range-btn').forEach(btn => {
+          btn.addEventListener('click', () => setDateRange(btn.dataset.range));
+        });
+        document.getElementById('customDateFilter').addEventListener('change', (e) => {
+          if (e.target.value) {
+            state.customDate = e.target.value;
+            setDateRange('custom');
+          } else {
+            setDateRange('7d');
+          }
+        });
+
+        // Entry mode buttons
+        document.querySelectorAll('.entry-mode-btn').forEach(btn => {
+          btn.addEventListener('click', () => switchEntryMode(btn.dataset.entryMode));
+        });
+
+        // Purchase live preview & submit
+        const updatePPreview = () => {
+          const qty = parseFloat(document.getElementById('pQty').value) || 0;
+          const price = parseFloat(document.getElementById('pPrice').value) || 0;
+          document.getElementById('pPreviewTotal').textContent = formatINR(qty * price);
+        };
+        document.getElementById('pQty').addEventListener('input', updatePPreview);
+        document.getElementById('pPrice').addEventListener('input', updatePPreview);
+
+        document.getElementById('form-purchase').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const entry = {
+            id: 'p_' + Date.now(),
+            date: document.getElementById('pDate').value || TODAY_ISO,
+            item: document.getElementById('pItem').value.trim(),
+            category: document.getElementById('pCategory').value,
+            unit: document.getElementById('pUnit').value,
+            qty: parseFloat(document.getElementById('pQty').value),
+            price: parseFloat(document.getElementById('pPrice').value),
+            note: document.getElementById('pNote').value.trim()
+          };
+          if (!entry.item || !(entry.qty > 0) || !(entry.price > 0)) return;
+          state.data.purchases.push(entry);
+          state.data.isSample = false;
+          saveState();
+          e.target.reset();
+          document.getElementById('pDate').value = TODAY_ISO;
+          document.getElementById('pPreviewTotal').textContent = '₹0';
+          renderAll();
+          showToast(`Saved purchase: ${entry.qty} ${entry.unit} ${entry.item}`);
+        });
+
+        // Sale live preview & submit
+        document.getElementById('sItemSelect').addEventListener('change', updateSaleStockHelper);
+        document.getElementById('sQty').addEventListener('input', updateSalePreview);
+        document.getElementById('sPrice').addEventListener('input', updateSalePreview);
+
+        document.getElementById('form-sale').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const item = document.getElementById('sItemSelect').value;
+          const qty = parseFloat(document.getElementById('sQty').value);
+          const price = parseFloat(document.getElementById('sPrice').value);
+          if (!item || !(qty > 0) || !(price > 0)) {
+            showToast('Please add stock first and enter valid sale values');
+            return;
+          }
+          state.data.sales.push({
+            id: 's_' + Date.now(),
+            date: document.getElementById('sDate').value || TODAY_ISO,
+            item,
+            qty,
+            price,
+            note: document.getElementById('sNote').value.trim()
+          });
+          state.data.isSample = false;
+          saveState();
+          document.getElementById('sQty').value = '';
+          document.getElementById('sPrice').value = '';
+          document.getElementById('sNote').value = '';
+          renderAll();
+          showToast(`Sale recorded: ${item} (${formatINR(qty * price)})`);
+        });
+
+        // Wastage live preview & submit
+        document.getElementById('wItemSelect').addEventListener('change', updateWastageStockHelper);
+        document.getElementById('wQty').addEventListener('input', updateWastagePreview);
+
+        document.getElementById('form-wastage').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const item = document.getElementById('wItemSelect').value;
+          const qty = parseFloat(document.getElementById('wQty').value);
+          if (!item || !(qty > 0)) {
+            showToast('Please select an item and enter wasted quantity');
+            return;
+          }
+          state.data.wastage.push({
+            id: 'w_' + Date.now(),
+            date: document.getElementById('wDate').value || TODAY_ISO,
+            item,
+            qty,
+            reason: document.getElementById('wReason').value
+          });
+          state.data.isSample = false;
+          saveState();
+          document.getElementById('wQty').value = '';
+          renderAll();
+          showToast(`Wastage logged for ${item}`);
+        });
+
+        // Expense submit
+        document.getElementById('form-expense').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const amount = parseFloat(document.getElementById('eAmount').value);
+          if (!(amount > 0)) return;
+          const category = document.getElementById('eCategory').value;
+          state.data.expenses.push({
+            id: 'e_' + Date.now(),
+            date: document.getElementById('eDate').value || TODAY_ISO,
+            category,
+            amount,
+            note: document.getElementById('eNote').value.trim()
+          });
+          state.data.isSample = false;
+          saveState();
+          document.getElementById('eAmount').value = '';
+          document.getElementById('eNote').value = '';
+          renderAll();
+          showToast(`Expense saved: ${formatINR(amount)}`);
+        });
+
+        // Inventory filters & quick actions
+        document.getElementById('invSearch').addEventListener('input', (e) => {
+          state.invSearch = e.target.value;
+          renderAll();
+        });
+        document.getElementById('invCategoryFilter').addEventListener('change', (e) => {
+          state.invCategory = e.target.value;
+          renderAll();
+        });
+        document.getElementById('invSort').addEventListener('change', (e) => {
+          state.invSort = e.target.value;
+          renderAll();
+        });
+        document.getElementById('inventoryTableBody').addEventListener('click', (e) => {
+          const sellBtn = e.target.closest('[data-quick-sell]');
+          if (sellBtn) {
+            const name = sellBtn.dataset.quickSell;
+            switchTab('entry');
+            switchEntryMode('sale');
+            document.getElementById('sItemSelect').value = name;
+            updateSaleStockHelper();
+            document.getElementById('sQty').focus();
+            return;
+          }
+          const wasteBtn = e.target.closest('[data-quick-waste]');
+          if (wasteBtn) {
+            const name = wasteBtn.dataset.quickWaste;
+            switchTab('entry');
+            switchEntryMode('wastage');
+            document.getElementById('wItemSelect').value = name;
+            updateWastageStockHelper();
+            document.getElementById('wQty').focus();
+          }
+        });
+
+        // Ledger filters & delete
+        document.querySelectorAll('.ledger-filter-btn').forEach(btn => {
+          btn.addEventListener('click', () => {
+            state.ledgerType = btn.dataset.ledgerType;
+            document.querySelectorAll('.ledger-filter-btn').forEach(b => {
+              const active = b.dataset.ledgerType === state.ledgerType;
+              b.classList.toggle('bg-slate-900', active);
+              b.classList.toggle('text-white', active);
+              b.classList.toggle('bg-slate-100', !active);
+              b.classList.toggle('text-slate-700', !active);
+            });
+            renderAll();
+          });
+        });
+        document.getElementById('ledgerSearch').addEventListener('input', (e) => {
+          state.ledgerSearch = e.target.value;
+          renderAll();
+        });
+        document.getElementById('ledgerTableBody').addEventListener('click', (e) => {
+          const delBtn = e.target.closest('[data-delete-id]');
+          if (!delBtn) return;
+          deleteEntry(delBtn.dataset.deleteType, delBtn.dataset.deleteId);
+        });
+
+        // Sample banner buttons
+        document.getElementById('btnStartFresh').addEventListener('click', () => {
+          state.data = { isSample: false, purchases: [], sales: [], wastage: [], expenses: [] };
+          saveState();
+          renderAll();
+          switchTab('entry');
+          showToast('Started fresh — ready for your shop entries!');
+        });
+        document.getElementById('btnDismissSample').addEventListener('click', () => {
+          document.getElementById('sampleBanner').classList.add('hidden');
+        });
+
+        // CSV Export
+        document.getElementById('btnExportCsv').addEventListener('click', exportCSV);
+
+        // Data Modal
+        const modal = document.getElementById('dataModal');
+        const openModal = () => { modal.classList.remove('hidden'); modal.classList.add('flex'); };
+        const closeModal = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); };
+
+        document.getElementById('btnDataModal').addEventListener('click', openModal);
+        document.getElementById('btnCloseDataModal').addEventListener('click', closeModal);
+        modal.addEventListener('click', (e) => {
+          if (e.target === modal) closeModal();
+        });
+
+        document.getElementById('btnBackupJson').addEventListener('click', () => {
+          const blob = new Blob([JSON.stringify(state.data, null, 2)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `FreshLedger_Backup_${TODAY_ISO}.json`;
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+          showToast('JSON backup downloaded');
+          closeModal();
+        });
+
+        document.getElementById('inputRestoreJson').addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const parsed = JSON.parse(reader.result);
+              if (Array.isArray(parsed.purchases) && Array.isArray(parsed.sales) && Array.isArray(parsed.wastage) && Array.isArray(parsed.expenses)) {
+                state.data = { ...parsed, isSample: false };
+                saveState();
+                renderAll();
+                showToast('Backup restored successfully');
+                closeModal();
+              } else {
+                showToast('Invalid backup file format');
+              }
+            } catch (err) {
+              showToast('Could not read JSON file');
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        document.getElementById('btnLoadSample').addEventListener('click', () => {
+          state.data = generateSampleData();
+          saveState();
+          renderAll();
+          showToast('Sample shop data loaded');
+          closeModal();
+        });
+
+        document.getElementById('btnClearAll').addEventListener('click', () => {
+          state.data = { isSample: false, purchases: [], sales: [], wastage: [], expenses: [] };
+          saveState();
+          renderAll();
+          showToast('All data cleared');
+          closeModal();
+        });
+      }
+
+      // Init
+      function init() {
+        loadState();
+        ['pDate', 'sDate', 'wDate', 'eDate'].forEach(id => {
+          document.getElementById(id).value = TODAY_ISO;
+        });
+        initQuickChips();
+        bindEvents();
+        renderAll();
+      }
+
+      window.addEventListener('DOMContentLoaded', init);
+    })();
+  </script>
+</body>
+</html>
